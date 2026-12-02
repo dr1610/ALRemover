@@ -11,7 +11,7 @@ if str(EXTENSION_ROOT) not in sys.path:
 
 from modules import scripts, images, shared
 from modules.processing import process_images, Processed
-from alr_neo.engine import MODES, MODE_IDS, DEFAULT_MODE, extract
+from alr_neo.engine import MODES, MODE_IDS, DEFAULT_MODE, LEGACY_MODES, extract
 from alr_neo.layers import KINDS, SLUGS, normalize, layers
 from alr_neo.metadata import read_metadata, tagged_info, provenance
 
@@ -64,6 +64,7 @@ class Script(scripts.Script):
         return [mode, display, save, direct, expand]
 
     def run(self, p, mode, display, save, direct, expand):
+        mode = LEGACY_MODES.get(mode, mode)
         if not display and not save:
             raise gr.Error("表示または保存する画像を選択してください。")
         display, save = display or [], save or []

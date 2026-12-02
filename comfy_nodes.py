@@ -56,7 +56,13 @@ class ALRemoverCutout:
     RETURN_NAMES = ("foreground_mask",)
     FUNCTION = "cutout"
     CATEGORY = "ALRemover"
-    DESCRIPTION = "Extract a foreground mask with BEN2 or ToonOut. White keeps the character. Downloads the chosen model on first execution."
+    DESCRIPTION = "Extract a foreground mask with BEN3 or ToonOut. White keeps the character. Downloads the chosen model on first execution."
+
+    @classmethod
+    def VALIDATE_INPUTS(cls, mode):
+        if mode in engine.MODES or mode in engine.LEGACY_MODES:
+            return True
+        return "Select an ALRemover cutout mode."
 
     def cutout(self, images, mode=engine.DEFAULT_MODE, expand=0, input_transparency=None):
         import folder_paths

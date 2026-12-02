@@ -1,5 +1,5 @@
 """Lazy inference, pinned weights, sequential GPU use, no generation RNG changes."""
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from pathlib import Path
 import gc
 import random
@@ -8,18 +8,24 @@ import numpy as np
 from PIL import Image
 from .layers import multiply_alpha, normalize, adjust_mask
 
-MODES = ["ToonOut → BEN2（灰色背景）", "ToonOut", "BEN2", "BEN2 → ToonOut（灰色背景）"]
-DEFAULT_MODE = "BEN2"
-MODE_IDS = dict(zip(MODES, ["toonout-ben2-gray", "toonout", "ben2", "ben2-toonout-gray"]))
+MODES = ["ToonOut → BEN3（灰色背景）", "ToonOut", "BEN3", "BEN3 → ToonOut（灰色背景）"]
+DEFAULT_MODE = "BEN3"
+MODE_IDS = dict(zip(MODES, ["toonout-ben3-gray", "toonout", "ben3", "ben3-toonout-gray"]))
+LEGACY_MODES = {
+    "BEN2": "BEN3",
+    "ToonOut → BEN2（灰色背景）": "ToonOut → BEN3（灰色背景）",
+    "BEN2 → ToonOut（灰色背景）": "BEN3 → ToonOut（灰色背景）",
+}
 CASCADE_STAGES = {
-    "toonout-ben2-gray": ("toonout", "ben2"),
-    "ben2-toonout-gray": ("ben2", "toonout"),
+    "toonout-ben3-gray": ("toonout", "ben3"),
+    "ben3-toonout-gray": ("ben3", "toonout"),
 }
 SPECS = {
     "toonout": ("joelseytre/toonout", "cbf720eca394edcde66b861a8a8c20fbabe9c748",
                 "birefnet_finetuned_toonout.pth", 885046394),
-    "ben2": ("PramaLLC/BEN2", "e48a20765fb421d19dcdb0bf3cc61e802ca5ec8f",
-             "model.safetensors", 380577976),
+    "ben3": ("StudioYebisu-ship-it/BEN3-safetensors-ComfyUI",
+             "daa332318560b94800483f8670cbaf0c5dd1c4e9",
+             "ben3_fp16.safetensors", 232253756),
 }
 _LOCK = threading.RLock()
 _MODELS = {}
@@ -32,7 +38,6 @@ def preserve_runtime():
     deterministic = torch.backends.cudnn.deterministic
     benchmark = torch.backends.cudnn.benchmark
     precision = torch.get_float32_matmul_precision()
-    # BEN2 seeds every CUDA device, so save every device's generator.
     devices = list(range(torch.cuda.device_count())) if torch.cuda.is_available() else []
     try:
         with torch.random.fork_rng(devices=devices):
@@ -88,10 +93,11 @@ def _load(name, directory=None):
             clean[key_name] = value
         model.load_state_dict(clean, strict=True)
     else:
-        from .vendor.ben2 import BEN_Base
+        from .vendor.ben3 import DPTSegmentation, normalize_state_dict_keys
         from safetensors.torch import load_file
-        model = BEN_Base()
-        model.load_state_dict(load_file(str(path), device="cpu"), strict=True)
+        model = DPTSegmentation()
+        state = load_file(str(path), device="cpu")
+        model.load_state_dict(normalize_state_dict_keys(state, model.state_dict()), strict=True)
     model.eval()
     _MODELS[key] = model
     return model
@@ -100,6 +106,26 @@ def _load(name, directory=None):
 def _check(cancel):
     if cancel and cancel():
         raise InterruptedError("切り抜きを中断しました。")
+
+
+def _ben3_alpha(model, rgb, device, dtype):
+    import cv2
+    import torch
+    from torch.nn import functional as F
+
+    frame = cv2.resize(np.asarray(rgb), (1024, 1024), interpolation=cv2.INTER_LANCZOS4)
+    pixels = torch.from_numpy(frame).permute(2, 0, 1).unsqueeze(0).to(device, torch.float32) / 255
+    mean = pixels.new_tensor([0.485, 0.456, 0.406]).view(1, 3, 1, 1)
+    std = pixels.new_tensor([0.229, 0.224, 0.225]).view(1, 3, 1, 1)
+    autocast = torch.autocast("cuda", dtype=dtype) if device.type == "cuda" else nullcontext()
+    with autocast:
+        masks, scores = model((pixels - mean) / std)
+        mask = masks.sigmoid()[torch.arange(len(scores), device=device), scores.argmax(dim=1)]
+    mask = F.interpolate(mask.unsqueeze(1).float(), (rgb.height, rgb.width),
+                         mode="bilinear", align_corners=False)
+    if not torch.isfinite(mask).all():
+        raise RuntimeError("BEN3 のマスクに不正な値が含まれています。")
+    return Image.fromarray(mask[0, 0].clamp(0, 1).mul(255).round().byte().cpu().numpy())
 
 
 def _infer(name, rgb, directory, cancel, status, device=None):
@@ -116,8 +142,9 @@ def _infer(name, rgb, directory, cancel, status, device=None):
         else:
             # Cooperate with Forge's model manager; do not evict untracked models.
             memory_management.free_memory(4.5 * 2**30, memory_management.get_torch_device())
+    dtype = torch.float16 if name == "ben3" and device.type == "cuda" else torch.float32
     try:
-        model.to(device=device, dtype=torch.float32)
+        model.to(device=device, dtype=dtype)
         _check(cancel)
         status(f"{name}: 切り抜き中")
         with torch.inference_mode():
@@ -134,19 +161,7 @@ def _infer(name, rgb, directory, cancel, status, device=None):
                     rgb.size, Image.Resampling.BICUBIC)
                 del x, prediction
             else:
-                if device.type == "cuda":
-                    alpha = model.inference(rgb.copy(), refine_foreground=False).getchannel("A")
-                else:
-                    # Upstream inference chooses half precision whenever CUDA exists,
-                    # even when the host explicitly selects CPU. Use its float32 path.
-                    from .vendor import ben2
-                    ben2.set_random_seed(9)
-                    prepared, h, w, original = ben2.rgb_loader_refiner(rgb.copy())
-                    x = ben2.img_transform32(prepared).unsqueeze(0).to(device)
-                    prediction = model(x)
-                    alpha = ben2.transforms.ToPILImage()(
-                        ben2.postprocess_image(prediction, im_size=[w, h])).resize(original.size)
-                    del x, prediction
+                alpha = _ben3_alpha(model, rgb, device, dtype)
         _check(cancel)
         return alpha
     finally:
@@ -157,6 +172,7 @@ def _infer(name, rgb, directory, cancel, status, device=None):
 
 
 def extract(source, mode=DEFAULT_MODE, expand=0, directory=None, cancel=None, status=None, device=None):
+    mode = LEGACY_MODES.get(mode, mode)
     if mode not in MODES:
         raise ValueError("切り抜き方式を選択してください。")
     source = normalize(source)

@@ -28,16 +28,16 @@ Stability MatrixのWindows環境では、ComfyUIフォルダーで次を実行�
 .\python_embeded\python.exe -s ComfyUI\custom_nodes\ALRemover\install.py
 ```
 
-Manager等でrequirements.txtから導入する場合の依存一覧も同梱しています。Registryへの登録・Managerの検索一覧への掲載はしていません。TorchやTransformersを指定バージョンへ入れ替える処理はありません。
+Manager等でrequirements.txtから導入する場合の依存一覧も同梱しています。BEN3にはDINOv3を含むTransformers 4.56以降が必要です。既存環境のTransformersが古い場合は、ホストが対応する版へ更新してください。
 
 ## まず一枚切り抜く
 
 1. [ALRemover-basic.json](../examples/ALRemover-basic.json) をComfyUIへドラッグするか、Ctrl+Oで開きます。
 2. **元画像 / Original** に画像を選びます。
-3. 方式はBEN2、expandは0のまま実行します。
+3. 方式はBEN3、expandは0のまま実行します。
 4. キャラクターと背景を `ComfyUI/output/ALRemover/` にPNG保存し、ノード内へ表示します。
 
-モデルは初回実行時にHugging Faceから取得します。BEN2は約363 MiB、ToonOutは約844 MiB。保存先は **ComfyUI/models/ALRemover/** です。推論はローカルで行い、画像を外部へ送信しません。起動時には重みを読み込みません。
+モデルは初回実行時にHugging Faceから取得します。BEN3 FP16は約221 MiB、ToonOutは約844 MiB。保存先は **ComfyUI/models/ALRemover/** です。推論はローカルで行い、画像を外部へ送信しません。起動時には重みを読み込みません。
 
 保存先は各Save Imageノードの `filename_prefix` で変えられます。保存せず表示だけにする場合は標準の **Preview Image** に接続します。キャラクター・背景はそれぞれ独立して接続できます。
 
@@ -72,7 +72,7 @@ RGBAのIMAGEを直接渡した場合は、そのアルファを使います。`i
 ## 制限と検証
 
 - 背景出力は人物部分が透明な画像です。隠れた背景の補完は行いません。
-- BEN2が既定です。ToonOut・順送り・逆送りは比較用で、髪が薄くなる場合があります。
+- BEN3が既定です。ToonOutと、BEN3を組み合わせた順送り・逆送りも利用できます。過去のBEN2方式は対応するBEN3方式で実行されます。
 - 修正用マスクは元画像と同じ大きさにしてください。単一のマスクを画像バッチへ共通適用できます。同じバッチ数なら各画像のマスクを個別適用します。
 - ComfyUIが選択したデバイスを使い、推論後はモデルをGPU・CPUキャッシュから解放します。動作確認したGPUはRTX 5070です。
 - [ComfyUI版の検証記録](comfyui-verified.md) に確認済み・未確認の範囲を記載しています。

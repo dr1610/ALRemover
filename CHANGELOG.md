@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.0-beta.1
+
+- Use BEN3 FP16 Safetensors for the default and both ToonOut cascade modes in Forge Neo and ComfyUI.
+- Route saved BEN2 selections to the equivalent BEN3 mode, keeping the order of the two cascade stages.
+- Require Transformers with DINOv3 support and document the code and weight licenses.
+
 ## 1.4.0-beta.1 — ComfyUI support
 
 - Add ComfyUI nodes for cutout, local keep/erase correction and character/background RGBA layers. Standard Preview Image and Save Image nodes handle display and PNG export.

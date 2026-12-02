@@ -1,6 +1,9 @@
 MIT License
 
-Copyright (c) 2025 Prama LLC
+Copyright (c) 2026 Prama LLC (BEN3 implementation and generator, per PramaLLC/BEN3 README)
+Copyright (c) 2026 yebisu0529-ship-it (ComfyUI-BEN3 integration)
+Copyright (c) 2024 S3OD Team (S3OD segmentation architecture, https://github.com/KupynOrest/s3od)
+Copyright (c) 2021 Intel ISL (DPT decoder blocks, https://github.com/isl-org/DPT)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -19,3 +22,9 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---
+Third-Party Notice:
+The BEN3 model weights include a visual encoder derived from Meta's DINOv3
+(facebook/dinov3-vitb16-pretrain-lvd1689m), which is subject to the DINOv3 License.
+See DINOV3_LICENSE.md in this repository for the full DINOv3 License terms.

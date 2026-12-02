@@ -88,7 +88,7 @@
         "Node name for S&R": "ALRemoverCutout"
       },
       "widgets_values": [
-        "BEN2",
+        "BEN3",
         0
       ]
     },
@@ -232,7 +232,7 @@
         "Node name for S&R": "Note"
       },
       "widgets_values": [
-        "元画像を選んで実行します。BEN2が初回にモデルを取得します。人物と背景を透過PNGで保存します。保存せず表示だけにする場合はSave ImageをPreview Imageへ置き換えます。"
+        "元画像を選んで実行します。BEN3が初回にモデルを取得します。人物と背景を透過PNGで保存します。保存せず表示だけにする場合はSave ImageをPreview Imageへ置き換えます。"
       ],
       "title": "使い方 / Instructions"
     }

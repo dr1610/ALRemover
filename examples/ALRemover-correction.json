@@ -88,7 +88,7 @@
         "Node name for S&R": "ALRemoverCutout"
       },
       "widgets_values": [
-        "BEN2",
+        "BEN3",
         0
       ]
     },
@@ -360,7 +360,7 @@
         "Node name for S&R": "Note"
       },
       "widgets_values": [
-        "元画像を選んで実行します。BEN2が初回にモデルを取得します。人物と背景を透過PNGで保存します。保存せず表示だけにする場合はSave ImageをPreview Imageへ置き換えます。\n部分修正：Keep/Eraseにも同じ元画像を選択。各ノードを右クリック→Open in Mask Editor。Clearで初期マスクを消してから該当部分を塗り、Save。部分修正のenabledをオンにして再実行します。オフで修正前と比較できます。元画像ノードのマスクは編集しないでください。"
+        "元画像を選んで実行します。BEN3が初回にモデルを取得します。人物と背景を透過PNGで保存します。保存せず表示だけにする場合はSave ImageをPreview Imageへ置き換えます。\n部分修正：Keep/Eraseにも同じ元画像を選択。各ノードを右クリック→Open in Mask Editor。Clearで初期マスクを消してから該当部分を塗り、Save。部分修正のenabledをオンにして再実行します。オフで修正前と比較できます。元画像ノードのマスクは編集しないでください。"
       ],
       "title": "使い方 / Instructions"
     }

@@ -12,7 +12,7 @@ from PIL import Image, ImageDraw
 import requests
 
 
-def verify(url, image_path, output, mode='BEN2'):
+def verify(url, image_path, output, mode='BEN3'):
     output.mkdir(parents=True, exist_ok=True)
     token = uuid.uuid4().hex[:10]
     original_hash = hashlib.sha256(image_path.read_bytes()).hexdigest()
@@ -52,7 +52,7 @@ def verify(url, image_path, output, mode='BEN2'):
     info = api.get(url + '/object_info', timeout=30).json()
     for name in ('ALRemoverCutout', 'ALRemoverCorrectMask', 'ALRemoverLayers'):
         assert name in info, name
-    assert info['ALRemoverCutout']['input']['required']['mode'][1]['default'] == 'BEN2'
+    assert info['ALRemoverCutout']['input']['required']['mode'][1]['default'] == 'BEN3'
     name = upload(source, 'alremover-verification-' + token + '.png')
     graph = {
         '1': {'class_type': 'LoadImage', 'inputs': {'image': name}},
@@ -124,7 +124,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--url', default='http://127.0.0.1:8188')
     parser.add_argument('--image', required=True, type=Path)
-    parser.add_argument('--mode', default='BEN2')
+    parser.add_argument('--mode', default='BEN3')
     parser.add_argument('--output', type=Path, default=Path(__file__).resolve().parents[1] / 'test-results/comfyui')
     args = parser.parse_args()
     verify(args.url.rstrip('/'), args.image, args.output, args.mode)
